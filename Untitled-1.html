@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>🎨 Dream Draw Studio · Mobile Canvas</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* =========================
+     RESET + GLOBAL RESPONSIVE
+  ========================= */
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    background: linear-gradient(-45deg, #ff6ec7, #ffb86b, #6be7ff, #6bffb0, #8f6bff);
+    background-size: 400% 400%;
+    animation: bg 12s ease infinite;
+    font-family: 'Fredoka', sans-serif;
+    touch-action: pan-x pan-y; /* prevents zoom interference on canvas */
+  }
+
+  @keyframes bg {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  /* =========================
+     SPLASH (fully responsive)
+  ========================= */
+  #splash {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #ff6ec7, #6be7ff);
+    color: white;
+    text-align: center;
+    padding: 1.5rem;
+    animation: fadeOut 1s ease 2.5s forwards;
+    backdrop-filter: blur(2px);
+  }
+
+  #splash h1 {
+    font-size: clamp(2rem, 12vw, 4.5rem);
+    animation: bounce 1s infinite;
+  }
+
+  #splash p {
+    font-size: clamp(0.9rem, 4vw, 1.3rem);
+    margin-top: 12px;
+  }
+
+  footer {
+    font-size: 0.8rem;
+    margin-top: 2rem;
+    opacity: 0.9;
+  }
+
+  @keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  @keyframes fadeOut {
+    to { opacity: 0; visibility: hidden; }
+  }
+
+  /* =========================
+     MAIN APP (flex column, mobile-first)
+  ========================= */
+  .app {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    position: relative;
+  }
+
+  /* =========================
+     HEADER (responsive padding + wrap)
+  ========================= */
+  header {
+    min-height: 60px;
+    padding: 8px 12px;
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(15px);
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  header h1 {
+    color: white;
+    font-size: clamp(1rem, 5vw, 1.6rem);
+    line-height: 1.2;
+  }
+
+  header h1 p {
+    font-size: clamp(0.65rem, 3vw, 0.8rem);
+    margin-top: 2px;
+    opacity: 0.9;
+  }
+
+  .top-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    border: none;
+    cursor: pointer;
+    padding: 8px 12px;
+    border-radius: 40px;
+    color: white;
+    font-weight: bold;
+    font-size: clamp(0.7rem, 3.5vw, 0.85rem);
+    background: linear-gradient(135deg, #ff6b6b, #feca57);
+    transition: 0.2s;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+
+  .btn:active {
+    transform: scale(0.96);
+  }
+
+  /* =========================
+     WORKSPACE (stack on mobile)
+  ========================= */
+  .workspace {
+    flex: 1;
+    display: flex;
+    flex-direction: row;
+    overflow: hidden;
+    gap: 0;
+  }
+
+  /* SIDEBAR — becomes collapsible / scrollable and takes less width on mobile */
+  .panel {
+    width: 280px;
+    max-width: 32%;
+    background: rgba(255,255,255,0.2);
+    backdrop-filter: blur(14px);
+    padding: 14px 10px;
+    overflow-y: auto;
+    transition: all 0.2s;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* on very narrow screens reduce width + tighter spacing */
+  @media (max-width: 680px) {
+    .panel {
+      width: 240px;
+      max-width: 38%;
+      padding: 10px 8px;
+    }
+    .section-title {
+      font-size: 0.7rem;
+      margin: 10px 0 6px;
+    }
+    .tool-grid {
+      gap: 6px;
+    }
+    .btn {
+      padding: 6px 8px;
+      font-size: 0.7rem;
+    }
+    .color-grid {
+      gap: 6px;
+    }
+    .color {
+      width: 32px;
+      height: 32px;
+    }
+    .sticker-grid {
+      gap: 6px;
+    }
+    .sticker-btn {
+      font-size: 1.2rem;
+      padding: 6px;
+    }
+  }
+
+  @media (max-width: 550px) {
+    .panel {
+      width: 210px;
+      max-width: 42%;
+    }
+    .tool-grid {
+      grid-template-columns: 1fr;
+    }
+    .btn {
+      white-space: normal;
+      text-align: center;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .panel {
+      width: 190px;
+      max-width: 45%;
+      padding: 8px 6px;
+    }
+    .color {
+      width: 28px;
+      height: 28px;
+    }
+    .sticker-btn {
+      font-size: 1rem;
+      padding: 4px;
+    }
+    .section-title {
+      font-size: 0.65rem;
+    }
+  }
+
+  /* CANVAS AREA — flexible center with responsive canvas sizing */
+  .canvas-area {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 12px;
+    overflow: auto;
+  }
+
+  canvas {
+    background: white;
+    border-radius: 28px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.25), inset 0 0 0 4px rgba(255,255,255,0.5);
+    max-width: 100%;
+    height: auto;
+    width: auto;
+    cursor: crosshair;
+    touch-action: none;  /* improves touch drawing */
+    display: block;
+  }
+
+  /* section titles + ui grids */
+  .section-title {
+    margin: 12px 0 8px;
+    color: #fff9cc;
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 1px;
+    font-size: 0.75rem;
+  }
+
+  .tool-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .btn.active {
+    background: linear-gradient(135deg, #6c5ce7, #00cec9);
+    box-shadow: 0 0 6px cyan;
+  }
+
+  .color-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    justify-items: center;
+  }
+
+  .color {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid white;
+    cursor: pointer;
+    transition: 0.15s;
+    touch-action: manipulation;
+  }
+  .color:active {
+    transform: scale(0.92);
+  }
+
+  .sticker-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .sticker-btn {
+    background: rgba(255,255,255,0.3);
+    border: none;
+    border-radius: 18px;
+    padding: 8px;
+    cursor: pointer;
+    font-size: 1.5rem;
+    transition: 0.1s;
+    touch-action: manipulation;
+  }
+  .sticker-btn:active {
+    transform: scale(0.9);
+  }
+
+  input[type=range] {
+    width: 100%;
+    accent-color: #ff6ec7;
+    margin: 5px 0;
+  }
+
+  /* star animation */
+  .star-pop {
+    position: fixed;
+    pointer-events: none;
+    font-size: 22px;
+    animation: pop 0.8s ease forwards;
+    z-index: 10000;
+  }
+
+  @keyframes pop {
+    0% { transform: scale(0) rotate(0deg); opacity: 1; }
+    100% { transform: scale(2.2) rotate(200deg); opacity: 0; }
+  }
+
+  /* scrollbar for panel */
+  .panel::-webkit-scrollbar {
+    width: 4px;
+  }
+  .panel::-webkit-scrollbar-track {
+    background: rgba(255,255,255,0.2);
+    border-radius: 4px;
+  }
+  .panel::-webkit-scrollbar-thumb {
+    background: white;
+    border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <h1>🎨</h1>
+  <h1>Dream Draw Studio</h1>
+  <p>Loading creativity...</p>
+  <br><br><br><br>
+  <footer>© By Deborah Oluseyi, 2026.</footer>
+</div>
+
+<div class="app">
+  <header>
+    <h1>🌈 Dream Draw Studio <br><p>Developed by Deborah Oluseyi</p></h1>
+    <div class="top-buttons">
+      <button class="btn" id="undo">↩ Undo</button>
+      <button class="btn" id="clear">💥 Clear</button>
+      <button class="btn" id="save">💾 Save</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- SIDEBAR : all tools -->
+    <div class="panel">
+      <div class="section-title">✏️ Drawing Tools</div>
+      <div class="tool-grid" id="dynamicToolGrid">
+        <!-- default tools injected, plus extended ones via js to keep code neat but fully featured -->
+      </div>
+
+      <div class="section-title">✏️ Brush Size</div>
+      <input type="range" id="size" min="1" max="60" value="6">
+
+      <div class="section-title">🎨 Colour Palette</div>
+      <div class="color-grid" id="colorPaletteGrid">
+        <!-- colors injected later for clean structure -->
+      </div>
+
+      <div class="section-title">🖼️ Fun Stickers</div>
+      <div class="sticker-grid" id="stickerGrid">
+        <!-- stickers injected -->
+      </div>
+    </div>
+
+    <!-- CANVAS ZONE -->
+    <div class="canvas-area">
+      <canvas id="canvas" width="950" height="620"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // ---------- DOM elements ----------
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    // Make canvas dynamically scale on any screen BUT maintain original drawing resolution 950x620
+    // responsiveness: canvas CSS max-width:100% height auto, but internal drawing buffer stays crisp
+    // touch & mouse events will map coordinates proportionally thanks to helper function
+    
+    let drawing = false;
+    let tool = "brush";
+    let brushSize = 6;
+    let currentColor = "#ff3b7a";
+    let sticker = "⭐";
+
+    let history = [];
+
+    // ---------- Helper: get accurate canvas relative coordinates for both touch and mouse ----------
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;   // canvas physical width / displayed CSS width
+      const scaleY = canvas.height / rect.height;
+      let clientX, clientY;
+
+      if (e.touches) {
+        // touch event
+        if (e.touches.length === 0) return null;
+        clientX = e.touches[0].clientX;
+        clientY = e.touches[0].clientY;
+      } else {
+        clientX = e.clientX;
+        clientY = e.clientY;
+      }
+
+      let canvasX = (clientX - rect.left) * scaleX;
+      let canvasY = (clientY - rect.top) * scaleY;
+
+      canvasX = Math.min(Math.max(0, canvasX), canvas.width);
+      canvasY = Math.min(Math.max(0, canvasY), canvas.height);
+      return { x: canvasX, y: canvasY };
+    }
+
+    // ========== TOOLS DATA ==========
+    const toolsList = [
+      { name: "🖌 Brush", id: "brush" },
+      { name: "🧽 Eraser", id: "eraser" },
+      { name: "🌈 Rainbow", id: "rainbow" },
+      { name: "✨ Glow", id: "glow" },
+      { name: "⭐ Stars", id: "stars" },
+      { name: "🦄 Sticker", id: "sticker" },
+      { name: "🖍 Marker", id: "marker" },
+      { name: "💨 Spray", id: "spray" },
+      { name: "🪄 Neon", id: "neon" },
+      { name: "🎨 Multi", id: "multi" }
+    ];
+
+    const colorPalette = [
+      "#ff3b3b", "#ff7f00", "#ffe600", "#2ed573", "#1e90ff",
+      "#3742fa", "#a55eea", "#ff6ec7", "#2f3542", "#ffffff"
+    ];
+
+    const stickersArray = ["⭐", "🌈", "🦄", "🎉", "🔥", "💖", "🚀", "🐱"];
+
+    // inject tools UI
+    const toolContainer = document.getElementById("dynamicToolGrid");
+    toolContainer.innerHTML = "";
+    toolsList.forEach(t => {
+      const btn = document.createElement("button");
+      btn.className = `btn tool ${t.id === "brush" ? "active" : ""}`;
+      btn.setAttribute("data-tool", t.id);
+      btn.innerText = t.name;
+      toolContainer.appendChild(btn);
+    });
+
+    // inject colors
+    const colorContainer = document.getElementById("colorPaletteGrid");
+    colorContainer.innerHTML = "";
+    colorPalette.forEach(col => {
+      const colorDiv = document.createElement("div");
+      colorDiv.className = "color";
+      colorDiv.style.backgroundColor = col;
+      colorDiv.setAttribute("data-color", col);
+      colorContainer.appendChild(colorDiv);
+    });
+
+    // inject stickers
+    const stickerContainer = document.getElementById("stickerGrid");
+    stickerContainer.innerHTML = "";
+    stickersArray.forEach(st => {
+      const stickBtn = document.createElement("button");
+      stickBtn.className = "sticker-btn";
+      stickBtn.setAttribute("data-sticker", st);
+      stickBtn.innerText = st;
+      stickerContainer.appendChild(stickBtn);
+    });
+
+    // re-query dynamic elements
+    const toolsBtns = document.querySelectorAll(".tool");
+    const colorDivs = document.querySelectorAll(".color");
+    const stickerBtns = document.querySelectorAll(".sticker-btn");
+    const sizeSlider = document.getElementById("size");
+    const undoBtn = document.getElementById("undo");
+    const clearBtn = document.getElementById("clear");
+    const saveBtn = document.getElementById("save");
+
+    // ---- initial white background ----
+    function initCanvasBackground() {
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      saveState();
+    }
+    initCanvasBackground();
+
+    // ---- tool selection (active class + update current tool) ----
+    toolsBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        toolsBtns.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        tool = btn.dataset.tool;
+      });
+    });
+
+    // color selection
+    colorDivs.forEach(c => {
+      c.addEventListener("click", () => {
+        currentColor = c.dataset.color;
+      });
+    });
+
+    // stickers selection (activates sticker tool)
+    stickerBtns.forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        tool = "sticker";
+        sticker = btn.dataset.sticker;
+        toolsBtns.forEach(b => b.classList.remove("active"));
+        // visual feedback: no active tool highlight but that's fine. optional
+      });
+    });
+
+    // brush size
+    sizeSlider.addEventListener("input", (e) => {
+      brushSize = parseInt(e.target.value, 10);
+    });
+
+    // ========== DRAWING LOGIC ==========
+    function performDraw(x, y, isDrawingAction = false) {
+      if (!isDrawingAction) return;
+
+      ctx.lineCap = "round";
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = "transparent";
+
+      // normal brush
+      if (tool === "brush") {
+        ctx.strokeStyle = currentColor;
+        ctx.lineWidth = brushSize;
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      }
+      else if (tool === "marker") {
+        ctx.strokeStyle = currentColor;
+        ctx.lineWidth = brushSize * 1.8;
+        ctx.globalAlpha = 0.45;
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      }
+      else if (tool === "eraser") {
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = brushSize;
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      }
+      else if (tool === "rainbow") {
+        const rainbowArr = ["#ff0000","#ff7f00","#ffff00","#00ff00","#00c3ff","#004cff","#8a2be2"];
+        ctx.strokeStyle = rainbowArr[Math.floor(Math.random() * rainbowArr.length)];
+        ctx.lineWidth = brushSize;
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      }
+      else if (tool === "glow") {
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = currentColor;
+        ctx.strokeStyle = currentColor;
+        ctx.lineWidth = brushSize;
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      }
+      else if (tool === "neon") {
+        ctx.shadowBlur = 22;
+        ctx.shadowColor = currentColor;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = brushSize;
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      }
+      else if (tool === "multi") {
+        const multiColors = ["#ff0000","#00ff00","#0000ff","#ff00ff","#00ffff","#ffff00"];
+        ctx.strokeStyle = multiColors[Math.floor(Math.random() * multiColors.length)];
+        ctx.lineWidth = brushSize;
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      }
+      else if (tool === "spray") {
+        for (let i = 0; i < 18; i++) {
+          const offX = (Math.random() - 0.5) * brushSize * 2.2;
+          const offY = (Math.random() - 0.5) * brushSize * 2.2;
+          ctx.fillStyle = currentColor;
+          ctx.beginPath();
+          ctx.arc(x + offX, y + offY, 1.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      }
+      else if (tool === "stars") {
+        // star effect on canvas + visual burst
+        for (let i=0;i<4;i++) {
+          const starDiv = document.createElement("div");
+          starDiv.className = "star-pop";
+          starDiv.innerText = "⭐";
+          const fakeX = (x / canvas.width) * window.innerWidth;
+          const fakeY = (y / canvas.height) * window.innerHeight;
+          starDiv.style.left = (fakeX + (Math.random() * 40 - 20)) + "px";
+          starDiv.style.top = (fakeY + (Math.random() * 40 - 20)) + "px";
+          starDiv.style.color = ["#ffe600","#ff6ec7","#00e5ff","#ffffff"][Math.floor(Math.random()*4)];
+          document.body.appendChild(starDiv);
+          setTimeout(() => starDiv.remove(), 700);
+        }
+        ctx.font = `${brushSize * 4.5}px "Segoe UI Emoji", "Apple Color Emoji", Arial`;
+        ctx.fillStyle = "#FFD966";
+        ctx.fillText("⭐", x - brushSize/2, y - brushSize/3);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      }
+    }
+
+    // sticker placement (single tap/click)
+    function placeStickerAt(x, y) {
+      ctx.save();
+      const angle = Math.random() * 40 - 20;
+      const scaleVal = 0.8 + Math.random() * 1.2;
+      ctx.translate(x, y);
+      ctx.rotate(angle * Math.PI / 180);
+      ctx.scale(scaleVal, scaleVal);
+      ctx.font = `${brushSize * 5}px "Segoe UI Emoji", "Apple Color Emoji"`;
+      ctx.textAlign = "center";
+      ctx.fillText(sticker, 0, 0);
+      ctx.restore();
+    }
+
+    // ---------- Event Listeners (Mouse + Touch) with proper mapping ----------
+    let isPointerActive = false;
+
+    function startDraw(e) {
+      e.preventDefault();
+      const coords = getCanvasCoords(e);
+      if (!coords) return;
+      const { x, y } = coords;
+
+      if (tool === "sticker") {
+        placeStickerAt(x, y);
+        saveState();
+        return;
+      }
+
+      drawing = true;
+      isPointerActive = true;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+    }
+
+    function drawMove(e) {
+      if (!drawing && !(tool === "sticker")) return;
+      if (tool === "sticker") return; // sticker only once per tap
+      e.preventDefault();
+      const coords = getCanvasCoords(e);
+      if (!coords) return;
+      const { x, y } = coords;
+      performDraw(x, y, true);
+    }
+
+    function endDraw(e) {
+      if (drawing) {
+        drawing = false;
+        isPointerActive = false;
+        saveState();
+        ctx.beginPath(); // reset path
+      }
+      if (tool !== "sticker") {
+        // nothing else
+      }
+    }
+
+    // Mouse events
+    canvas.addEventListener("mousedown", startDraw);
+    window.addEventListener("mousemove", (e) => {
+      if (drawing) drawMove(e);
+    });
+    window.addEventListener("mouseup", endDraw);
+    canvas.addEventListener("mouseleave", endDraw);
+
+    // Touch events for fully responsive drawing
+    canvas.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      startDraw(e);
+    });
+    canvas.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+      drawMove(e);
+    });
+    canvas.addEventListener("touchend", (e) => {
+      e.preventDefault();
+      endDraw(e);
+    });
+    canvas.addEventListener("touchcancel", endDraw);
+
+    // ========== HISTORY (save canvas state) ==========
+    function saveState() {
+      const dataURL = canvas.toDataURL();
+      history.push(dataURL);
+      if (history.length > 30) history.shift();
+    }
+
+    // Undo
+    undoBtn.addEventListener("click", () => {
+      if (history.length <= 1) {
+        // if only initial state, keep canvas as is
+        return;
+      }
+      history.pop(); // remove current
+      const prevState = history[history.length - 1];
+      const img = new Image();
+      img.src = prevState;
+      img.onload = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+      };
+    });
+
+    // Clear canvas
+    clearBtn.addEventListener("click", () => {
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      saveState();
+    });
+
+    // Save image
+    saveBtn.addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "dream-drawing.png";
+      link.href = canvas.toDataURL();
+      link.click();
+    });
+
+    // initial history capture
+    function captureInitialHistory() {
+      saveState();
+    }
+    captureInitialHistory();
+
+    // patch active brush if needed
+    // for rainbow & neon etc: re-init stroke style not needed.
+    // Also ensure canvas resolution remains 950x620 internally but display responsive
+    // (already set in canvas attributes)
+    // On window resize? just ensure coordinates remap works perfectly with getBoundingClientRect
+    // no extra action needed
+
+    // small improvement: if orientation changes, no drawing glitch
+    window.addEventListener("resize", () => {
+      // prevent weird drawing offsets but no canvas buffer resize.
+    });
+
+    // add edge case: prevent context menu on canvas
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  })();
+</script>
+</body>
+</html>
